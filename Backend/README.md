@@ -1,71 +1,85 @@
-# 🚀 로컬 Kubernetes(minikube) 환경 배포 가이드
-## 이 가이드는 **FastAPI + Postgres + Redis**를 minikube 환경에서 로컬로 실행하는 방법을 안내합니다.
+### 백엔드 (FastAPI) 실행 방법
 
-> ⚠️ Docker Desktop이 켜져 있어야 하며, Windows 환경에서는 Docker 드라이버 사용을 가정합니다.
+KeepCut의 사용자, 구독, 분석 API를 제공하는 서버입니다. PostgreSQL, Redis와 함께 실행합니다.
+**Docker Compose** 또는 **Kubernetes(minikube)** 중 하나를 선택하세요.
 
-### 0번. cd 명령어를 이용해 Backend 파일 경로로 이동해주세요!!
+**1. 사전 준비**
+- Docker Desktop (실행 중이어야 합니다)
+- Kubernetes로 실행할 경우: minikube, kubectl
 
-### 1️⃣ minikube 시작
-```powershell
+**2. Firebase 비공개 키 배치**
+
+Firebase 콘솔의 프로젝트 설정 → 서비스 계정에서 새 비공개 키를 받아 `Backend/service_account_key.json`으로 저장합니다.
+- 이 파일은 git에 올라가지 않습니다(`.gitignore`).
+- 현재 Docker 이미지를 빌드하면 이 파일도 이미지에 복사되므로, 빌드한 이미지를 외부 저장소에 올리지 마세요.
+
+**3. Docker Compose로 실행**
+
+`Backend` 폴더에 `.env` 파일을 만듭니다.
+```
+POSTGRES_USER=devuser
+POSTGRES_PASSWORD=비밀번호
+POSTGRES_DB=devdb
+POSTGRES_PORT=5432
+```
+- `POSTGRES_PORT`는 서버가 DB에 접속할 때도 사용하므로 `5432`를 유지하세요.
+
+```bash
+cd KeepCut/Backend
+docker compose up --build
+```
+- 서버는 `8000` 포트로 실행됩니다.
+- 테이블과 분류 데이터(OTT, Music, Contents, AI, LifeStyle)는 서버가 시작할 때 자동으로 만듭니다.
+- DB를 처음 초기화할 때는 테이블이 생기기 전에 `init-db`의 SQL이 실행되어 DB 컨테이너가 한 번 재시작될 수 있습니다.
+
+**4. Kubernetes(minikube)로 실행**
+
+`Backend` 폴더에서 순서대로 실행합니다.
+```bash
 minikube start --driver=docker
-```
-* 이미 빌드했다면 생략 가능
-
-### 2️⃣ backend 이미지 빌드 (이미 했으면 생략 가능)
-```powershell
 docker build -t fastapi-app:local .
-```
-
-
-### 3️⃣ 이미지 minikube에 로드
-```powershell
 minikube image load fastapi-app:local
-```
-* minikube는 Docker Desktop과 별도로 이미지를 관리하므로 반드시 필요
 
-### 4️⃣ Firebase Secret 생성
-```powershell
 kubectl create secret generic firebase-key-secret --from-file=service_account_key.json
-```
+kubectl create secret generic postgres-secret --from-literal=POSTGRES_USER=postgres --from-literal=POSTGRES_PASSWORD=비밀번호
 
-### 5️⃣ Postgres Secret 생성
-```powershell
-kubectl create secret generic postgres-secret --from-literal=POSTGRES_USER=postgres --from-literal=POSTGRES_PASSWORD=1234
-```
-* PowerShell에서는 위 명령어 그대로 사용가능
-* CMD에서는 줄바꿈 시 ^ 대신 \ 사용
-
-### 6️⃣ YAML 적용
-```powershell
 kubectl apply -f k8s/
+kubectl get pods -w          # 모두 Running이 되면 Ctrl + C
+minikube service backend-service --url
 ```
-* k8s 폴더에 있는 .yaml 파일을 모두 적용
-* backend, db, redis Deployment 및 Service가 생성됨
+- minikube는 Docker Desktop과 이미지를 따로 관리하므로 `image load`가 필요합니다.
+- 마지막 명령이 출력한 주소로 접속합니다. Docker 드라이버를 쓰는 Windows, macOS에서는 이 터미널을 열어 두어야 합니다.
+- Docker Desktop의 Kubernetes를 쓰는 방법은 [README-K8S.md](README-K8S.md)를 참고하세요.
 
-### 7️⃣ Pod 상태 확인
-```powershell
-kubectl get pods -w
-```
-* Pod 상태가 Running이 될 때까지 대기
-* 종료하려면 Ctrl + C를 눌러 watch 모드 종료 가능
-
-### 8️⃣ FastAPI 서비스 URL 확인
-```powershell
-minikube service backend --url
-```
-* 출력된 URL을 브라우저나 Postman에서 접속 가능
-* 예: http://127.0.0.1:64574
-
-**추가 명령어**
-* 모든 서비스 목록 확인: 
-```powershell
-minikube service list
-```
-* Pod 로그 확인:
-```powershell
-kubectl logs <pod-name>
-```
-* Pod 상태와 이벤트 확인:
-```powershell
+문제가 있으면 아래 명령으로 확인합니다.
+```bash
+kubectl logs deployment/backend-deployment
 kubectl describe pod <pod-name>
 ```
+
+**5. 확인**
+아래 주소는 Docker Compose 기준입니다. minikube는 위에서 출력한 주소로 바꾸세요.
+- 서버 상태: http://localhost:8000/health
+- Swagger UI: http://localhost:8000/docs
+- 사용자별 API는 `Authorization: Bearer <Firebase ID 토큰>` 헤더가 필요합니다.
+
+**테스트**
+
+서버를 실행한 상태에서 다른 터미널로 실행합니다. `BACKEND_URL`을 지정하지 않으면 `8080` 포트로 접속하므로 꼭 설정하세요.
+```bash
+pip install pytest requests
+
+# Windows (PowerShell)
+$env:BACKEND_URL="http://localhost:8000"
+# macOS/Linux
+export BACKEND_URL="http://localhost:8000"
+
+pytest test/test_api.py -v
+```
+
+**CI (GitHub Actions)**
+
+| 워크플로 | 하는 일 |
+| --- | --- |
+| `docker_build_test.yml` | 백엔드 Docker 이미지 빌드 |
+| `backend_api_test.yml` | minikube에 배포한 뒤 API 테스트. 저장소 Secret `FIREBASE_SERVICE_ACCOUNT_KEY` 필요 |
