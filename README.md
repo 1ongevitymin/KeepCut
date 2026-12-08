@@ -36,7 +36,7 @@
 ![Dart](https://img.shields.io/badge/Dart-0175C2?style=for-the-badge&logo=dart&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=black)
 ![Firebase Auth](https://img.shields.io/badge/Firebase%20Auth-DD2C00?style=for-the-badge&logo=firebase&logoColor=white)
-![FL Chart](https://img.shields.io/badge/FL%20Chart-5B6BC8?style=for-the-badge&v=2)
+![FL Chart](docs/images/badges/fl-chart.svg)
 
 **Backend**<br>
 ![Python](https://img.shields.io/badge/Python%203.10-3776AB?style=for-the-badge&logo=python&logoColor=white)
@@ -46,7 +46,7 @@
 
 **Database / Infra**<br>
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL%2015-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
-![Redis](https://img.shields.io/badge/Redis%207-FF4438?style=for-the-badge&logo=redis&logoColor=white&v=2)
+![Redis](docs/images/badges/redis.svg)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
